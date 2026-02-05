@@ -1,0 +1,75 @@
+sentry_task:
+  description: >
+    Use the 'analyze_log_anomalies' tool to scan the logs.
+    You must identify ALL threats found by the tool:
+    1. Brute Force IPs
+    2. SQL Injection IPs (Critical)
+    3. Web Scanners (Reconnaissance)
+    
+    Do NOT summarize them as just "attacks". List every IP and its specific attack type.
+  expected_output: >
+    A strict list of IPs and their attack vectors.
+    Example: 
+    - 192.168.1.55 (Brute Force)
+    - 45.33.22.11 (SQL Injection)
+  agent: sentry_agent
+
+hunter_task:
+  description: >
+    STEP 1: Take the EXACT list of suspicious IPs from the Sentry (do not add or remove any).
+    STEP 2: For EACH IP in that list, use the 'check_threat_database' tool to look it up in 'data/threat_db.json'.
+    STEP 3: Report ONLY the information returned by the tool.
+    IMPORTANT: Do NOT make up threat intelligence. Only report what is in the database.
+  expected_output: >
+    For each suspicious IP, provide its threat intelligence from the database.
+    Example: "192.168.1.55: MALICIOUS - Botnet Node from Moscow, Russia (Confidence: 99%)"
+  agent: hunter_agent
+
+detective_task:
+  description: >
+    Based on the ACTUAL findings from the Hunter and Sentry:
+    - Look at the pattern of failed logins (how many, how fast, which accounts)
+    - Identify the specific attack type: Brute Force, Credential Stuffing, DDoS, etc.
+    - Base your conclusion ONLY on the evidence provided, not on assumptions.
+  expected_output: >
+    The name of the attack type and a brief explanation based on actual log patterns.
+    Example: "Brute Force Attack - 20 failed login attempts in 20 seconds against admin account"
+  agent: detective_agent
+
+judge_task:
+  description: >
+    Calculate a Risk Score (0-100) based on:
+    - Number of failed attempts
+    - Whether the IP is confirmed malicious
+    - Whether admin/privileged accounts were targeted
+    - Speed of the attack
+    Use this formula: Base score 50 + (if malicious IP: +30) + (if admin targeted: +15) + (if >10 attempts: +5)
+  expected_output: >
+    A numeric score (0-100) and severity label.
+    Example: "Risk Score: 85 - HIGH SEVERITY"
+  agent: judge_agent
+
+medic_task:
+  description: >
+    Generate Linux firewall commands to block the ACTUAL malicious IPs identified (not made-up ones).
+    Use iptables commands to DROP traffic from these IPs.
+    If no malicious IPs were identified, state "No remediation required."
+  expected_output: >
+    Actual iptables commands for the real IPs.
+    Example: "iptables -A INPUT -s 192.168.1.55 -j DROP"
+  agent: medic_agent
+
+scribe_task:
+  description: >
+    Create a professional incident report with these sections:
+    1. Executive Summary - What happened in 2-3 sentences
+    2. Technical Details - The ACTUAL IPs found, their threat intel, and attack pattern
+    3. Risk Assessment - The calculated risk score and why
+    4. Remediation - The actual commands provided by the Medic
+    
+    CRITICAL: Use the CURRENT DATE (February 5, 2026), not fake dates.
+    CRITICAL: Only include IPs and details that were actually found in the analysis.
+    CRITICAL: Do NOT invent C2 servers, port scans, or phishing campaigns unless they were actually detected.
+  expected_output: >
+    A professionally formatted incident report in markdown that accurately reflects the actual findings.
+  agent: scribe_agent
